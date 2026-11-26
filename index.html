@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+  <meta name="theme-color" content="#0f2544">
+  <title>Warehouse Packing Checklist Portal</title>
+
+  <!-- Handwriting Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&display=swap" rel="stylesheet">
+
+  <!-- PDF + Excel libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Firebase SDKs -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, get, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAYo85hjmMHIUkaALQco2zZvLGNB4qnn6w",
+      authDomain: "login-ec269.firebaseapp.com",
+      databaseURL: "https://login-ec269-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "login-ec269",
+      storageBucket: "login-ec269.firebasestorage.app",
+      messagingSenderId: "105803973773",
+      appId: "1:105803973773:web:d04142810a7eba2acd4ec4",
+      measurementId: "G-DY05C5324Q"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    
+    // Make Firebase functions available globally for the main script
+    window.FirebaseDB = { ref, set, get, remove, db };
+  </script>
+
+  <style>
+    /* ============================================================
+       DESIGN TOKENS
+       ============================================================ */
+    :root{
+      --navy:#0f2544;
+      --navy-2:#173a6b;
+      --navy-3:#1d4a86;
+      --blue:#2563eb;
+      --blue-2:#1d4ed8;
+      --blue-soft:#eaf2ff;
+      --bg:#f2f6fb;
+      --card:#ffffff;
+      --line:#e2e9f2;
+      --line-2:#cfdaea;
+      --text:#16273f;
+      --muted:#6a7c94;
+      --green:#16a34a;
+      --green-soft:#e7f7ee;
+      --red:#dc2626;
+      --red-soft:#fdecec;
+      --amber:#d97706;
+      --amber-soft:#fef3e2;
+      --radius:14px;
+      --radius-sm:10px;
+      --shadow:0 1px 2px rgba(16,37,66,.05), 0 8px 24px rgba(16,37,66,.06);
+      --shadow-lg:0 10px 40px rgba(16,37,66,.16);
+    }
+
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;padding:0}
+    body{
+      font-family:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+      background:var(--bg);
+      color:var(--text);
+      font-size:15px;
+      line-height:1.45;
+      -webkit-font-smoothing:antialiased;
+    }
+    h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
+    h1{font-size:22px}
+    h2{font-size:16px}
+    h3{font-size:14px}
+    button{font-family:inherit}
+    input,select,textarea{font-family:inherit;font-size:15px}
+    a{color:var(--blue)}
+
+    /* ============================================================
+       LOGIN PAGE
+       ============================================================ */
+    #loginPage{
+      position:fixed;inset:0;z-index:1000;
+      display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(135deg,#0f2544 0%,#173a6b 55%,#1d4a86 100%);
+      padding:20px;
+    }
+    #loginPage.hidden{display:none}
+    .login-card{
+      background:#fff;border-radius:20px;padding:36px 32px;width:100%;max-width:400px;
+      box-shadow:0 25px 60px rgba(0,0,0,.35);animation:loginIn .4s ease;
+    }
+    @keyframes loginIn{from{opacity:0;transform:translateY(20px) scale(.97)}to{opacity:1;transform:none}}
+    .login-logo{
+      width:56px;height:56px;border-radius:14px;margin:0 auto 18px;
+      background:linear-gradient(135deg,#3b82f6,#1d4ed8);
+      display:grid;place-items:center;font-weight:800;font-size:20px;color:#fff;
+      box-shadow:0 6px 20px rgba(37,99,235,.4);
+    }
+    .login-card h1{text-align:center;font-size:22px;color:var(--navy);margin-bottom:4px}
+    .login-card .login-sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:26px}
+    .login-field{margin-bottom:16px}
+    .login-field label{display:block;font-size:12.5px;font-weight:700;color:#3c5069;margin-bottom:6px}
+    .login-field input{
+      width:100%;padding:13px 15px;border:1.5px solid var(--line-2);border-radius:10px;
+      font-size:15px;transition:.15s;background:#f9fbfe;
+    }
+    .login-field input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.14);background:#fff}
+    .login-btn{
+      width:100%;padding:14px;border:none;border-radius:10px;cursor:pointer;
+      background:linear-gradient(135deg,#2f7bf6,#1d4ed8);color:#fff;
+      font-weight:700;font-size:16px;transition:.16s;margin-top:8px;
+      box-shadow:0 4px 14px rgba(37,99,235,.35);
+    }
+    .login-btn:hover{background:linear-gradient(135deg,#1f6ae6,#1a45c2);transform:translateY(-1px)}
+    .login-btn:active{transform:translateY(0)}
+    .login-error{
+      background:var(--red-soft);color:var(--red);border:1px solid #f5c6c6;
+      padding:10px 14px;border-radius:8px;font-size:13px;font-weight:600;
+      margin-top:12px;text-align:center;display:none;
+    }
+    .login-error.show{display:block}
+    .login-footer{text-align:center;margin-top:20px;font-size:11px;color:#a0aec0}
+
+    /* ============================================================
+       APP BAR
+       ============================================================ */
+    .appbar{
+      background:linear-gradient(135deg,var(--navy) 0%,var(--navy-2) 55%,var(--navy-3) 100%);
+      color:#fff;
+      position:sticky;top:0;z-index:60;
+      box-shadow:0 2px 14px rgba(15,37,68,.28);
+    }
+    .appbar-inner{
+      max-width:1240px;margin:0 auto;padding:12px 16px;
+      display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+    }
+    .brand{display:flex;align-items:center;gap:11px;min-width:0}
+    .brand-mark{
+      width:40px;height:40px;border-radius:11px;flex:0 0 auto;
+      background:linear-gradient(135deg,#3b82f6,#1d4ed8);
+      display:grid;place-items:center;font-weight:800;font-size:15px;letter-spacing:.5px;
+      box-shadow:0 4px 12px rgba(37,99,235,.45);
+    }
+    .brand-title{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+    .brand-sub{font-size:11px;color:#a9c2e4;letter-spacing:.4px;text-transform:uppercase}
+    .topnav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;align-items:center}
+    .topnav button{
+      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.14);
+      color:#d7e5f8;
+      padding:9px 15px;border-radius:9px;cursor:pointer;
+      font-size:13.5px;font-weight:600;transition:.16s;white-space:nowrap;
+    }
+    .topnav button:hover{background:rgba(255,255,255,.17);color:#fff}
+    .topnav button.active{background:#fff;color:var(--navy);border-color:#fff}
+    .logout-btn{
+      background:rgba(239,68,68,.2)!important;border-color:rgba(239,68,68,.4)!important;
+      color:#fca5a5!important;font-size:12px!important;padding:7px 12px!important;
+    }
+    .logout-btn:hover{background:rgba(239,68,68,.4)!important;color:#fff!important}
+
+    /* ============================================================
+       LAYOUT
+       ============================================================ */
+    main{max-width:1240px;margin:0 auto;padding:18px 16px 90px}
+    .view{display:none;animation:fade .22s ease}
+    .view.active{display:block}
+    @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+    .card{
+      background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+      box-shadow:var(--shadow);padding:18px;margin-bottom:16px;
+    }
+    .card-head{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+      margin-bottom:14px;flex-wrap:wrap;
+    }
+    .card-head h2{display:flex;align-items:center;gap:8px}
+    .muted{color:var(--muted);font-size:13px;margin:2px 0 0}
+
+    /* ============================================================
+       BUTTONS
+       ============================================================ */
+    .btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:7px;
+      padding:11px 17px;border-radius:10px;border:1.5px solid var(--line-2);
+      background:#fff;color:var(--text);font-weight:600;font-size:14px;
+      cursor:pointer;transition:.16s;line-height:1.2;min-height:44px;
+    }
+    .btn:hover{border-color:#a9bdd8;background:#f7fafd}
+    .btn:active{transform:translateY(1px)}
+    .btn.primary{background:linear-gradient(135deg,#2f7bf6,var(--blue-2));border-color:transparent;color:#fff;box-shadow:0 4px 14px rgba(37,99,235,.32)}
+    .btn.primary:hover{background:linear-gradient(135deg,#1f6ae6,#1a45c2)}
+    .btn.dark{background:var(--navy);border-color:var(--navy);color:#fff}
+    .btn.dark:hover{background:var(--navy-2)}
+    .btn.danger{background:var(--red-soft);border-color:#f5c6c6;color:var(--red)}
+    .btn.danger:hover{background:#fbdcdc}
+    .btn.ghost{background:transparent}
+    .btn.big{padding:14px 22px;font-size:15px;min-height:52px}
+    .btn.block{width:100%}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+
+    /* ============================================================
+       DASHBOARD
+       ============================================================ */
+    .hero{
+      background:linear-gradient(120deg,var(--navy) 0%,var(--navy-2) 60%,#1e4c8c 100%);
+      color:#fff;border:none;border-radius:var(--radius);
+      padding:22px;display:flex;justify-content:space-between;align-items:center;
+      gap:18px;flex-wrap:wrap;box-shadow:var(--shadow-lg);margin-bottom:16px;
+    }
+    .hero h1{font-size:24px;margin-bottom:4px}
+    .hero .muted{color:#a9c2e4;font-size:13px}
+    .hero-actions{display:flex;gap:10px;flex-wrap:wrap}
+    .hero .btn.primary{background:#fff;color:var(--navy);box-shadow:0 6px 18px rgba(0,0,0,.22)}
+    .hero .btn.primary:hover{background:#eaf2ff}
+
+    .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+    .stat{
+      background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+      padding:15px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+    }
+    .stat::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--blue)}
+    .stat.green::before{background:var(--green)}
+    .stat.amber::before{background:var(--amber)}
+    .stat.red::before{background:var(--red)}
+    .stat.navy::before{background:var(--navy)}
+    .stat .ico{font-size:17px;opacity:.85}
+    .stat .num{font-size:27px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin-top:4px}
+    .stat .lbl{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+
+    .quick-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .quick-actions .btn{min-height:56px;font-size:14.5px}
+
+    .recent-row{
+      display:flex;align-items:center;gap:14px;padding:12px 4px;
+      border-bottom:1px solid var(--line);flex-wrap:wrap;
+    }
+    .recent-row:last-child{border-bottom:none}
+    .recent-date{font-weight:700;font-size:13.5px;min-width:96px}
+    .recent-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--muted)}
+    .recent-row .btn{margin-left:auto;min-height:38px;padding:8px 14px;font-size:13px}
+
+    /* ============================================================
+       PILLS / BADGES
+       ============================================================ */
+    .pill{
+      display:inline-block;padding:3px 10px;border-radius:999px;
+      background:var(--blue-soft);color:var(--blue-2);
+      font-size:11.5px;font-weight:700;letter-spacing:.2px;
+    }
+    .pill.gray{background:#eef2f8;color:var(--muted)}
+    .pill.green{background:var(--green-soft);color:var(--green)}
+    .pill.red{background:var(--red-soft);color:var(--red)}
+    .pill.amber{background:var(--amber-soft);color:var(--amber)}
+
+    /* ============================================================
+       FORMS
+       ============================================================ */
+    .form-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+    .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+    .field.span-2{grid-column:span 2}
+    .field.span-4{grid-column:span 4}
+    .field label{font-size:12.5px;font-weight:700;color:#3c5069;letter-spacing:.15px}
+    .req{color:var(--red)}
+    .field input[type=text],.field input[type=number],.field input[type=date],
+    .field select,.field textarea{
+      width:100%;padding:11px 13px;border:1.5px solid var(--line-2);border-radius:var(--radius-sm);
+      background:#fff;color:var(--text);transition:.15s;min-height:44px;
+    }
+    .field textarea{resize:vertical;min-height:64px}
+    .field input:focus,.field select:focus,.field textarea:focus{
+      outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.14);
+    }
+    .field input[readonly]{background:#f5f8fc;color:var(--muted)}
+    .field input.invalid,.field textarea.invalid{border-color:var(--red);box-shadow:0 0 0 3px rgba(220,38,38,.12)}
+
+    /* Segmented radio */
+    .segmented{display:flex;gap:8px;flex-wrap:wrap}
+    .segmented label{position:relative;flex:1;min-width:86px;cursor:pointer}
+    .segmented input{position:absolute;opacity:0;width:100%;height:100%;left:0;top:0;margin:0;cursor:pointer}
+    .segmented span{
+      display:block;padding:11px 8px;text-align:center;border:1.5px solid var(--line-2);
+      border-radius:var(--radius-sm);font-weight:700;font-size:13.5px;color:var(--muted);
+      background:#fff;transition:.15s;min-height:44px;line-height:20px;
+    }
+    .segmented label:hover span{border-color:#a9bdd8;background:#f7fafd}
+    .segmented input:checked + span{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-2);box-shadow:0 0 0 2px rgba(37,99,235,.12)}
+    .segmented label.bad input:checked + span{border-color:var(--red);background:var(--red-soft);color:var(--red);box-shadow:0 0 0 2px rgba(220,38,38,.12)}
+    .segmented input:focus-visible + span{outline:2px solid var(--blue);outline-offset:2px}
+
+    .form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+
+    /* ============================================================
+       TABLES (Editor)
+       ============================================================ */
+    .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:var(--radius-sm)}
+    table.data{width:100%;border-collapse:collapse;min-width:860px;font-size:13.5px;background:#fff}
+    table.data th{
+      background:#eef3fa;color:#334b68;text-align:left;padding:11px 10px;
+      font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;
+      border-bottom:1.5px solid var(--line-2);white-space:nowrap;
+    }
+    table.data td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+    table.data tbody tr:last-child td{border-bottom:none}
+    table.data tbody tr:hover{background:#f8fbff}
+    table.data td.c{text-align:center}
+    table.data .acts{display:flex;gap:6px;white-space:nowrap}
+    .mini-btn{
+      border:1px solid var(--line-2);background:#fff;border-radius:7px;
+      padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;color:var(--text);transition:.15s;
+    }
+    .mini-btn:hover{background:#f0f5fb;border-color:#a9bdd8}
+    .mini-btn.del{color:var(--red);border-color:#f5c6c6;background:var(--red-soft)}
+    .mini-btn.del:hover{background:#fbdcdc}
+
+    .totals{
+      display:flex;gap:22px;flex-wrap:wrap;justify-content:flex-end;
+      padding:14px 4px 0;font-size:14px;font-weight:700;color:#334b68;
+    }
+    .totals strong{color:var(--navy);font-size:17px}
+
+    .empty{
+      text-align:center;padding:34px 16px;color:var(--muted);font-size:14px;
+    }
+    .empty .big{font-size:34px;display:block;margin-bottom:8px;opacity:.5}
+
+    /* ============================================================
+       PREVIEW / DOCUMENT (Matching Physical Form)
+       ============================================================ */
+    .preview-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+    .doc-sheet{
+      background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+      padding:20px;box-shadow:var(--shadow);overflow-x:auto;
+    }
+    .doc-head{position:relative;text-align:center;margin-bottom:15px;padding-top:10px}
+    .doc-title{font-weight:800;font-size:16px;color:#000;margin:0;font-family:Arial, Helvetica, sans-serif}
+    .doc-date-header{text-align:left;font-size:14px;font-weight:700;margin-top:10px;font-family:Arial, Helvetica, sans-serif;color:#000}
+    .doc-logo{position:absolute;top:0;right:0;width:100px;height:40px;border:1px dashed #ccc;display:flex;align-items:center;justify-content:center;font-size:10px;color:#666}
+
+    .doc-table{width:100%;border-collapse:collapse;min-width:940px;font-size:12px;table-layout:fixed;border:1.5px solid #000}
+    .doc-table th{
+      background:#fff;color:#000;font-size:10.5px;font-weight:700;
+      padding:6px 4px;text-align:center;border:1px solid #000;line-height:1.2;
+    }
+    .doc-table td{border:1px solid #000;padding:0;vertical-align:middle;text-align:center;height:36px;position:relative}
+    .doc-table td.text-left{text-align:left}
+    .doc-table tfoot td{background:#fff;font-weight:800;border:1px solid #000; padding:6px;}
+
+    /* Handwriting & Custom Cells */
+    .handwriting {
+      font-family: 'Caveat', cursive;
+      font-size: 18px;
+      font-weight: 700;
+      color: #000080; /* Dark blue handwriting pen */
+    }
+    .desc-cell { padding: 0 !important; text-align: left !important; }
+    .desc-line { display: flex; border-bottom: 1px solid #000; padding: 0 4px; height: 50%; align-items: center; }
+    .desc-line:last-child { border-bottom: none; }
+    .desc-label { font-size: 9px; font-weight: 700; width: 45%; color: #333; }
+    .desc-val { flex: 1; padding-left: 5px; text-align: center; }
+
+    .text-cell {
+      font-family: 'Caveat', cursive;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1;
+      color: #000080;
+    }
+
+    /* ============================================================
+       HISTORY
+       ============================================================ */
+    .hist-filters{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:6px}
+    .hist-item{
+      display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+      padding:14px;border:1px solid var(--line);border-radius:var(--radius-sm);
+      margin-bottom:10px;background:#fff;transition:.15s;
+    }
+    .hist-item:hover{border-color:#bcd0e8;box-shadow:0 4px 16px rgba(16,37,66,.07)}
+    .hist-main{flex:1;min-width:220px}
+    .hist-date{font-weight:800;font-size:14.5px;color:var(--navy)}
+    .hist-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:12.5px;color:var(--muted)}
+    .hist-consignees{font-size:12.5px;color:var(--muted);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+    .hist-actions{display:flex;gap:7px;flex-wrap:wrap}
+
+    /* ============================================================
+       SETTINGS
+       ============================================================ */
+    .chip-list{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;min-height:8px}
+    .chip{
+      display:inline-flex;align-items:center;gap:8px;background:var(--blue-soft);
+      color:var(--blue-2);border-radius:999px;padding:7px 8px 7px 14px;
+      font-size:13px;font-weight:700;
+    }
+    .chip button{
+      border:none;background:rgba(37,99,235,.15);color:var(--blue-2);
+      width:22px;height:22px;border-radius:50%;cursor:pointer;font-size:14px;
+      line-height:1;display:grid;place-items:center;font-weight:800;
+    }
+    .chip button:hover{background:var(--red);color:#fff}
+    .inline-add{display:flex;gap:9px;flex-wrap:wrap}
+    .inline-add input{
+      flex:1;min-width:160px;padding:11px 13px;border:1.5px solid var(--line-2);
+      border-radius:var(--radius-sm);min-height:44px;
+    }
+    .inline-add input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+    .settings-sep{height:1px;background:var(--line);margin:20px 0}
+
+    /* ============================================================
+       TOASTS + MODAL
+       ============================================================ */
+    #toasts{
+      position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:200;
+      display:flex;flex-direction:column;gap:9px;align-items:center;
+      width:calc(100% - 32px);max-width:430px;pointer-events:none;
+    }
+    .toast{
+      background:var(--navy);color:#fff;padding:13px 18px;border-radius:11px;
+      font-size:14px;font-weight:600;box-shadow:var(--shadow-lg);
+      animation:toastIn .25s ease;max-width:100%;word-break:break-word;
+      border-left:4px solid var(--blue);
+    }
+    .toast.success{background:#0e3d22;border-left-color:#22c55e}
+    .toast.error{background:#4a1111;border-left-color:#ef4444}
+    .toast.out{animation:toastOut .28s ease forwards}
+    @keyframes toastIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+    @keyframes toastOut{to{opacity:0;transform:translateY(10px)}}
+
+    #modalOverlay{
+      position:fixed;inset:0;background:rgba(10,22,40,.55);z-index:300;
+      display:none;align-items:center;justify-content:center;padding:20px;
+      backdrop-filter:blur(2px);
+    }
+    #modalOverlay.show{display:flex}
+    .modal{
+      background:#fff;border-radius:16px;padding:22px;max-width:420px;width:100%;
+      box-shadow:var(--shadow-lg);animation:toastIn .2s ease;
+    }
+    .modal h3{margin-bottom:8px;font-size:17px;color:var(--navy)}
+    .modal p{margin:0 0 20px;color:var(--muted);font-size:14px}
+    .modal-actions{display:flex;gap:10px;justify-content:flex-end}
+    .modal-actions .btn{min-height:42px;padding:9px 18px}
+
+    /* ============================================================
+       RESPONSIVE
+       ============================================================ */
+    @media (max-width:1080px){
+      .stats{grid-template-columns:repeat(3,1fr)}
+      .form-grid{grid-template-columns:repeat(2,1fr)}
+      .field.span-4{grid-column:span 2}
+    }
+    @media (max-width:760px){
+      main{padding:14px 12px 100px}
+      .appbar-inner{padding:10px 12px;gap:10px}
+      .topnav{
+        margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap;
+        padding-bottom:2px;scrollbar-width:none;
+      }
+      .topnav::-webkit-scrollbar{display:none}
+      .topnav button{flex:0 0 auto;padding:9px 14px;font-size:13px}
+      .brand-title{max-width:60vw;font-size:14px}
+      .hero{padding:18px;flex-direction:column;align-items:stretch}
+      .hero h1{font-size:20px}
+      .hero-actions .btn{width:100%}
+      .stats{grid-template-columns:repeat(2,1fr);gap:10px}
+      .stat .num{font-size:23px}
+      .quick-actions{grid-template-columns:1fr}
+      .form-grid{grid-template-columns:1fr}
+      .field.span-2,.field.span-4{grid-column:span 1}
+      .hist-filters{grid-template-columns:1fr}
+      .card{padding:15px}
+      .hist-actions{width:100%}
+      .hist-actions .btn,.hist-actions .mini-btn{flex:1;min-height:40px}
+      .doc-sheet{padding:12px}
+      .doc-logo{position:relative;margin:10px auto 0;top:auto;right:auto;}
+      .preview-toolbar .btn{flex:1}
+      .modal-actions{flex-direction:column-reverse}
+      .modal-actions .btn{width:100%}
+    }
+    @media (max-width:400px){
+      .stats{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+
+<!-- ================= LOGIN PAGE ================= -->
+<div id="loginPage">
+  <div class="login-card">
+    <div class="login-logo">WP</div>
+    <h1>Warehouse Portal</h1>
+    <p class="login-sub">Packing Checklist Management System</p>
+    <div class="login-field">
+      <label for="loginUser">Username</label>
+      <input type="text" id="loginUser" placeholder="Enter username" autocomplete="username">
+    </div>
+    <div class="login-field">
+      <label for="loginPass">Password</label>
+      <input type="password" id="loginPass" placeholder="Enter password" autocomplete="current-password">
+    </div>
+    <button class="login-btn" id="loginBtn">Sign In</button>
+    <div class="login-error" id="loginError">Invalid username or password.</div>
+    <div class="login-footer">Authorized personnel only</div>
+  </div>
+</div>
+
+<!-- ================= APP BAR ================= -->
+<header class="appbar" id="appBar" style="display:none">
+  <div class="appbar-inner">
+    <div class="brand">
+      <div class="brand-mark">WP</div>
+      <div>
+        <div class="brand-title" id="brandWarehouse">Warehouse</div>
+        <div class="brand-sub">Packing Checklist Portal</div>
+      </div>
+    </div>
+    <nav class="topnav">
+      <button data-nav="dashboard">Dashboard</button>
+      <button data-nav="editor">New Checklist</button>
+      <button data-nav="history">History</button>
+      <button data-nav="settings">Settings</button>
+      <button class="logout-btn" id="logoutBtn">Logout</button>
+    </nav>
+  </div>
+</header>
+
+<main id="mainApp" style="display:none">
+
+  <!-- ================= DASHBOARD ================= -->
+  <section class="view active" id="view-dashboard">
+    <div class="hero">
+      <div>
+        <h1 id="dashWarehouse">Warehouse</h1>
+        <p class="muted" id="dashDate">—</p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn primary" data-action="new-checklist">＋ Create New Checklist</button>
+      </div>
+    </div>
+
+    <div class="stats" id="statsGrid"></div>
+
+    <div class="card">
+      <div class="card-head"><h2>Quick Actions</h2></div>
+      <div class="quick-actions">
+        <button class="btn primary" data-action="new-checklist">＋ Create New Checklist</button>
+        <button class="btn" data-nav="history">🗂 Checklist History</button>
+        <button class="btn" data-action="download-reports">⬇ Download Reports (Excel)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Recent Checklists</h2>
+        <button class="btn ghost" data-nav="history" style="min-height:36px;padding:7px 14px;font-size:13px">View all</button>
+      </div>
+      <div id="recentList"></div>
+    </div>
+  </section>
+
+  <!-- ================= EDITOR ================= -->
+  <section class="view" id="view-editor">
+    <div class="card">
+      <div class="card-head">
+        <h2 id="editorTitle">Create New Checklist</h2>
+        <button class="btn ghost" data-nav="dashboard" style="min-height:38px;padding:8px 14px;font-size:13px">← Dashboard</button>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="clDate">Checklist Date <span class="req">*</span></label>
+          <input type="date" id="clDate">
+        </div>
+        <div class="field">
+          <label for="clSerial">Checklist Serial No</label>
+          <input type="text" id="clSerial" readonly>
+        </div>
+        <div class="field span-2">
+          <label for="clNote">Checklist Note (optional)</label>
+          <input type="text" id="clNote" placeholder="e.g. Dispatch bay 2 / Shift A" autocomplete="off">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 id="orderFormTitle">Order Details</h2>
+        <span class="pill gray" id="orderFormMode">New Order</span>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="oSlNo">Serial No</label>
+          <input type="text" id="oSlNo" readonly placeholder="Auto">
+        </div>
+        <div class="field">
+          <label for="oConsignee">Consignee Name <span class="req">*</span></label>
+          <input type="text" id="oConsignee" placeholder="Enter consignee name" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="oOrderNo">Order Number <span class="req">*</span></label>
+          <input type="text" id="oOrderNo" placeholder="e.g. ORD-10023" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="oQty">Total Quantity <span class="req">*</span></label>
+          <input type="number" id="oQty" min="1" step="1" placeholder="0" inputmode="numeric">
+        </div>
+
+        <div class="field span-4">
+          <label for="oDescription">Description / Material Details</label>
+          <textarea id="oDescription" rows="2" placeholder="Product / material description, SKU, packing type…"></textarea>
+        </div>
+
+        <div class="field span-2">
+          <label>1. Checked Physical Condition of Products <span class="req">*</span></label>
+          <div class="segmented">
+            <label><input type="radio" name="physicalCondition" value="OK"><span>OK</span></label>
+            <label class="bad"><input type="radio" name="physicalCondition" value="Not OK"><span>Not OK</span></label>
+          </div>
+        </div>
+
+        <div class="field span-2">
+          <label>2. Check MRP Label Pasting in Correct Space of Box <span class="req">*</span></label>
+          <div class="segmented">
+            <label><input type="radio" name="mrpLabel" value="YES"><span>YES</span></label>
+            <label class="bad"><input type="radio" name="mrpLabel" value="NO"><span>NO</span></label>
+          </div>
+        </div>
+
+        <div class="field span-2">
+          <label>3. Checked PID Sticker and MRP Label Are the Same <span class="req">*</span></label>
+          <div class="segmented">
+            <label><input type="radio" name="pidMatch" value="YES"><span>YES</span></label>
+            <label class="bad"><input type="radio" name="pidMatch" value="NO"><span>NO</span></label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="oPacker">Packer Name <span class="req">*</span></label>
+          <input type="text" id="oPacker" list="packerList" placeholder="Enter packer name" autocomplete="off">
+          <datalist id="packerList"></datalist>
+        </div>
+
+        <div class="field">
+          <label for="oShift">Shift Incharge Signature</label>
+          <input type="text" id="oShift" list="employeeList" placeholder="Name of shift incharge" autocomplete="off">
+          <datalist id="employeeList"></datalist>
+        </div>
+
+        <div class="field span-4">
+          <label for="oRemarks">Remarks</label>
+          <input type="text" id="oRemarks" placeholder="Any observation / remark" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn primary" id="btnAddOrder">＋ Add Order</button>
+        <button class="btn ghost" id="btnCancelEditOrder" hidden>✕ Cancel Edit</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Orders in this Checklist</h2>
+        <span class="pill" id="orderCount">0 orders</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data" id="ordersTable">
+          <thead>
+            <tr>
+              <th>Sl No</th>
+              <th>Consignee</th>
+              <th>Order No</th>
+              <th>Description</th>
+              <th>Qty</th>
+              <th>Physical</th>
+              <th>MRP Label</th>
+              <th>PID Match</th>
+              <th>Packer</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="ordersBody"></tbody>
+        </table>
+      </div>
+      <div class="totals">
+        <span>Total Orders: <strong id="ordersTotalCount">0</strong></span>
+        <span>Total Quantity: <strong id="ordersTotalQty">0</strong></span>
+      </div>
+      <div class="form-actions">
+        <button class="btn primary big" id="btnSaveChecklist">💾 Save Checklist</button>
+        <button class="btn big" id="btnPreviewChecklist">👁 Preview</button>
+        <button class="btn ghost big" id="btnNewBlank">↺ Start New</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PREVIEW ================= -->
+  <section class="view" id="view-preview">
+    <div class="preview-toolbar">
+      <button class="btn" data-action="back-to-editor">← Back to Edit</button>
+      <button class="btn" id="btnPrintPreview">🖨 Print Checklist</button>
+      <button class="btn primary" id="btnPdfPreview">⬇ Download PDF</button>
+    </div>
+    <div class="doc-sheet" id="previewSheet"></div>
+  </section>
+
+  <!-- ================= HISTORY ================= -->
+  <section class="view" id="view-history">
+    <div class="card">
+      <div class="card-head"><h2>Checklist History</h2><span class="pill" id="histCount">0 records</span></div>
+      <div class="hist-filters">
+        <div class="field">
+          <label for="hDate">Search by Date</label>
+          <input type="date" id="hDate">
+        </div>
+        <div class="field">
+          <label for="hOrder">Search by Order Number</label>
+          <input type="text" id="hOrder" placeholder="e.g. ORD-10023" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="hConsignee">Search by Consignee Name</label>
+          <input type="text" id="hConsignee" placeholder="Consignee name" autocomplete="off">
+        </div>
+      </div>
+      <div class="form-actions" style="margin-top:4px">
+        <button class="btn ghost" id="btnClearFilters">✕ Clear Filters</button>
+        <button class="btn" id="btnExportExcelHist">⬇ Export All to Excel</button>
+      </div>
+    </div>
+    <div id="historyList"></div>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section class="view" id="view-settings">
+    <div class="card">
+      <div class="card-head"><h2>Warehouse Settings</h2></div>
+      <div class="form-grid">
+        <div class="field span-2">
+          <label for="setWarehouse">Warehouse / Company Name</label>
+          <input type="text" id="setWarehouse" placeholder="Enter warehouse name">
+        </div>
+        <div class="field span-2">
+          <label for="setDefaultDate">Default Checklist Date</label>
+          <input type="date" id="setDefaultDate">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn primary" id="btnSaveSettings">💾 Save Settings</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Packer Names</h2></div>
+      <div class="chip-list" id="packerChips"></div>
+      <div class="inline-add">
+        <input type="text" id="newPacker" placeholder="Add a packer name" autocomplete="off">
+        <button class="btn primary" id="btnAddPacker">Add</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Employee Names (Shift Incharge)</h2></div>
+      <div class="chip-list" id="employeeChips"></div>
+      <div class="inline-add">
+        <input type="text" id="newEmployee" placeholder="Add an employee name" autocomplete="off">
+        <button class="btn primary" id="btnAddEmployee">Add</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Data &amp; Reports</h2></div>
+      <p class="muted" style="margin-bottom:14px">
+        All saved checklists are stored in Firebase Realtime Database.
+      </p>
+      <div class="quick-actions">
+        <button class="btn" data-nav="history">🗂 View All Saved Checklists</button>
+        <button class="btn" id="btnExportExcelSettings">📊 Export Checklist Data to Excel</button>
+        <button class="btn danger" id="btnWipeAll">🗑 Delete All Checklists</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="toasts"></div>
+
+<div id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle">Confirm</h3>
+    <p id="modalMsg">Are you sure?</p>
+    <div class="modal-actions">
+      <button class="btn ghost" id="modalCancel">Cancel</button>
+      <button class="btn danger" id="modalOk">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   WAREHOUSE PACKING CHECKLIST PORTAL
+   ========================================================================== */
+
+/* ----------------------------- UTILITIES ---------------------------------- */
+const $ = id => document.getElementById(id);
+const val = id => { const el = $(id); return el ? el.value : ''; };
+
+function radioVal(name){
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? el.value : '';
+}
+function setRadio(name, value){
+  document.querySelectorAll(`input[name="${name}"]`).forEach(r => { r.checked = (r.value === value); });
+}
+function uid(){
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+function todayISO(){
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+function fmtDate(iso){
+  if (!iso) return '—';
+  const parts = String(iso).split('-');
+  if (parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+    { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]
+  ));
+}
+function num(v){ const n = Number(v); return isNaN(n) ? 0 : n; }
+
+function getDynamicPassword() {
+  const now = new Date();
+  const hours = String(now.getHours()).padStart(2, '0');
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  return hours + minutes;
+}
+
+/* ----------------------------- TOASTS ------------------------------------- */
+function toast(msg, type){
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type || 'info');
+  el.textContent = msg;
+  $('toasts').appendChild(el);
+  setTimeout(() => {
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 300);
+  }, 3200);
+}
+
+/* ----------------------------- CONFIRM MODAL ------------------------------ */
+function askConfirm(message, title){
+  return new Promise(resolve => {
+    $('modalTitle').textContent = title || 'Confirm';
+    $('modalMsg').textContent = message;
+    const ov = $('modalOverlay');
+    ov.classList.add('show');
+    const ok = $('modalOk'), cancel = $('modalCancel');
+    function done(v){
+      ov.classList.remove('show');
+      ok.onclick = null; cancel.onclick = null;
+      resolve(v);
+    }
+    ok.onclick = () => done(true);
+    cancel.onclick = () => done(false);
+  });
+}
+
+/* ----------------------------- DATABASE (FIREBASE RTDB) ------------------- */
+const Store = {
+  async fetchAll() {
+    if (!window.FirebaseDB) return [];
+    try {
+      const { ref, get, db } = window.FirebaseDB;
+      const snapshot = await get(ref(db, 'checklists'));
+      if (snapshot.exists()) {
+        const data = snapshot.val();
+        return Object.values(data);
+      }
+      return [];
+    } catch (e) {
+      console.error("Error fetching checklists:", e);
+      return [];
+    }
+  },
+  async saveChecklist(cl) {
+    if (!window.FirebaseDB) return;
+    try {
+      const { ref, set, db } = window.FirebaseDB;
+      await set(ref(db, 'checklists/' + cl.id), cl);
+    } catch (e) {
+      console.error("Error saving checklist:", e);
+      toast('Failed to save to database', 'error');
+    }
+  },
+  async deleteChecklist(id) {
+    if (!window.FirebaseDB) return;
+    try {
+      const { ref, remove, db } = window.FirebaseDB;
+      await remove(ref(db, 'checklists/' + id));
+    } catch (e) {
+      console.error("Error deleting checklist:", e);
+    }
+  },
+  async fetchSettings() {
+    if (!window.FirebaseDB) return null;
+    try {
+      const { ref, get, db } = window.FirebaseDB;
+      const snapshot = await get(ref(db, 'settings'));
+      return snapshot.exists() ? snapshot.val() : null;
+    } catch (e) {
+      console.error("Error fetching settings:", e);
+      return null;
+    }
+  },
+  async saveSettings(s) {
+    if (!window.FirebaseDB) return;
+    try {
+      const { ref, set, db } = window.FirebaseDB;
+      await set(ref(db, 'settings'), s);
+    } catch (e) {
+      console.error("Error saving settings:", e);
+    }
+  }
+};
+
+/* ============================================================================
+   APPLICATION STATE
+   ========================================================================== */
+let settings   = { warehouseName: '', packers: [], employees: [], defaultDate: '' };
+let checklists = [];
+let editing    = null;
+let editingOrderId = null;
+let currentPreview = null;
+let dirty = false;
+let isLoggedIn = false;
+
+/* ============================================================================
+   LOGIN LOGIC
+   ========================================================================== */
+function handleLogin(){
+  const user = $('loginUser').value.trim();
+  const pass = $('loginPass').value;
+  const errEl = $('loginError');
+
+  const expectedPass = getDynamicPassword();
+
+  if (user === 'Rupankar' && pass === expectedPass) {
+    isLoggedIn = true;
+    $('loginPage').classList.add('hidden');
+    $('appBar').style.display = '';
+    $('mainApp').style.display = '';
+    errEl.classList.remove('show');
+    boot();
+  } else {
+    errEl.classList.add('show');
+    $('loginPass').value = '';
+    $('loginPass').focus();
+  }
+}
+
+function handleLogout(){
+  askConfirm('Are you sure you want to logout?', 'Logout').then(ok => {
+    if (!ok) return;
+    isLoggedIn = false;
+    $('loginPage').classList.remove('hidden');
+    $('appBar').style.display = 'none';
+    $('mainApp').style.display = 'none';
+    $('loginUser').value = '';
+    $('loginPass').value = '';
+    $('loginError').classList.remove('show');
+    go('dashboard');
+  });
+}
+
+/* ============================================================================
+   BOOT
+   ========================================================================== */
+async function boot(){
+  if (!isLoggedIn) return;
+
+  // Wait a moment for Firebase module to load if it hasn't yet
+  if (!window.FirebaseDB) {
+    setTimeout(boot, 500);
+    return;
+  }
+
+  // Load settings and checklists from DB
+  const remoteSettings = await Store.fetchSettings();
+  if (remoteSettings) {
+    settings = remoteSettings;
+  }
+
+  checklists = await Store.fetchAll();
+
+  bindEvents();
+  renderAll();
+  go('dashboard');
+}
+
+function renderAll(){
+  $('brandWarehouse').textContent = settings.warehouseName || 'Warehouse';
+  renderDashboard();
+  renderHistory();
+  renderSettings();
+}
+
+/* ============================================================================
+   NAVIGATION
+   ========================================================================== */
+function go(view){
+  if (!isLoggedIn) return;
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
+  document.querySelectorAll('.topnav button[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === view));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  if (view === 'dashboard') renderDashboard();
+  if (view === 'history')   renderHistory();
+  if (view === 'settings')  renderSettings();
+  if (view === 'editor')    { ensureEditing(); renderEditor(); }
+}
+
+function ensureEditing(){
+  if (!editing) {
+    editing = {
+      id: null,
+      serial: genSerial(settings.defaultDate || todayISO()),
+      date: settings.defaultDate || todayISO(),
+      note: '',
+      orders: []
+    };
+    editingOrderId = null;
+    dirty = false;
+    resetOrderForm();
+  }
+}
+
+function genSerial(date){
+  const d = (date || todayISO()).replace(/-/g, '');
+  const used = checklists.filter(c => c.date === date).length;
+  let n = used + 1, serial;
+  do {
+    serial = `CHK-${d}-${String(n).padStart(3, '0')}`;
+    n++;
+  } while (checklists.some(c => c.serial === serial));
+  return serial;
+}
+
+/* ============================================================================
+   DASHBOARD
+   ========================================================================== */
+function computeStats(){
+  let totalOrders = 0, totalQty = 0, verified = 0, pending = 0, notOk = 0;
+  checklists.forEach(cl => {
+    (cl.orders || []).forEach(o => {
+      totalOrders++;
+      totalQty += num(o.qty);
+      const filled = o.physicalCondition && o.mrpLabel && o.pidMatch;
+      const bad = o.physicalCondition === 'Not OK' || o.mrpLabel === 'NO' || o.pidMatch === 'NO';
+      if (!filled) pending++;
+      else if (bad) notOk++;
+      else verified++;
+    });
+  });
+  return { totalOrders, totalQty, verified, pending, notOk, totalChecklists: checklists.length };
+}
+
+function statCard(label, value, tone, icon){
+  return `<div class="stat ${tone}">
+    <div class="ico">${icon}</div>
+    <div class="num">${value}</div>
+    <div class="lbl">${label}</div>
+  </div>`;
+}
+
+function renderDashboard(){
+  $('dashWarehouse').textContent = settings.warehouseName || 'Warehouse';
+  $('dashDate').textContent = new Date().toLocaleDateString(undefined, {
+    weekday: 'long', day: '2-digit', month: 'short', year: 'numeric'
+  });
+
+  const s = computeStats();
+  $('statsGrid').innerHTML =
+    statCard('Total Orders',     s.totalOrders,  'blue',  '📦') +
+    statCard('Total Quantity',   s.totalQty,     'navy',  '🔢') +
+    statCard('Verified Orders',  s.verified,     'green', '✅') +
+    statCard('Pending Orders',   s.pending,      'amber', '⏳') +
+    statCard('Not OK Orders',    s.notOk,        'red',   '⚠️');
+
+  const recent = [...checklists]
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+    .slice(0, 5);
+
+  if (!recent.length) {
+    $('recentList').innerHTML = `<div class="empty">
+      <span class="big">📋</span>
+      No checklists yet. Tap <b>Create New Checklist</b> to start your first physical order packing verification.
+    </div>`;
+  } else {
+    $('recentList').innerHTML = recent.map(cl => {
+      const orders = cl.orders || [];
+      const qty = orders.reduce((a, o) => a + num(o.qty), 0);
+      return `<div class="recent-row">
+        <div class="recent-date">${fmtDate(cl.date)}</div>
+        <div class="recent-meta">
+          <span class="pill">${esc(cl.serial || '—')}</span>
+          <span>${orders.length} order${orders.length !== 1 ? 's' : ''}</span>
+          <span>·</span>
+          <span>${qty} qty</span>
+        </div>
+        <button class="btn" data-action="open-checklist" data-id="${esc(cl.id)}">Open</button>
+      </div>`;
+    }).join('');
+  }
+}
+
+/* ============================================================================
+   EDITOR
+   ========================================================================== */
+function resetOrderForm(){
+  editingOrderId = null;
+  $('oConsignee').value = '';
+  $('oOrderNo').value = '';
+  $('oDescription').value = '';
+  $('oQty').value = '';
+  $('oRemarks').value = '';
+  document.querySelectorAll('input[name="physicalCondition"],input[name="mrpLabel"],input[name="pidMatch"]')
+    .forEach(r => { r.checked = false; });
+  document.querySelectorAll('#view-editor .invalid').forEach(e => e.classList.remove('invalid'));
+  updateOrderFormMode();
+}
+
+function updateOrderFormMode(){
+  const isEdit = !!editingOrderId;
+  $('orderFormTitle').textContent = isEdit ? 'Edit Order' : 'Order Details';
+  $('orderFormMode').textContent = isEdit ? 'Editing order' : 'New Order';
+  $('orderFormMode').className = 'pill ' + (isEdit ? 'amber' : 'gray');
+  $('btnAddOrder').textContent = isEdit ? '✔ Update Order' : '＋ Add Order';
+  $('btnCancelEditOrder').hidden = !isEdit;
+
+  const nextSl = (editing && editing.orders) ? editing.orders.length + 1 : 1;
+  $('oSlNo').value = isEdit
+    ? (editing.orders.find(o => o.id === editingOrderId) || {}).slNo
+    : nextSl;
+}
+
+function fillDatalists(){
+  $('packerList').innerHTML = (settings.packers || [])
+    .map(p => `<option value="${esc(p)}"></option>`).join('');
+  $('employeeList').innerHTML = (settings.employees || [])
+    .map(p => `<option value="${esc(p)}"></option>`).join('');
+}
+
+function renderEditor(){
+  if (!editing) return;
+  $('editorTitle').textContent = editing.id ? 'Edit Checklist' : 'Create New Checklist';
+  $('clDate').value = editing.date || todayISO();
+  $('clSerial').value = editing.serial || '';
+  $('clNote').value = editing.note || '';
+  fillDatalists();
+  renderOrdersTable();
+  updateOrderFormMode();
+}
+
+function renderOrdersTable(){
+  const orders = editing.orders || [];
+  orders.forEach((o, i) => { o.slNo = i + 1; });
+
+  const body = $('ordersBody');
+  if (!orders.length) {
+    body.innerHTML = `<tr><td colspan="10">
+      <div class="empty"><span class="big">📝</span>No orders added yet. Fill the form above and tap <b>Add Order</b>.</div>
+    </td></tr>`;
+  } else {
+    body.innerHTML = orders.map(o => {
+      const pcCls = o.physicalCondition === 'OK' ? 'green' : 'red';
+      const mrpCls = o.mrpLabel === 'YES' ? 'green' : 'red';
+      const pidCls = o.pidMatch === 'YES' ? 'green' : 'red';
+      return `<tr>
+        <td class="c"><b>${o.slNo}</b></td>
+        <td>${esc(o.consignee)}</td>
+        <td>${esc(o.orderNo)}</td>
+        <td style="max-width:230px">${esc(o.description) || '<span class="muted">—</span>'}</td>
+        <td class="c"><b>${esc(o.qty)}</b></td>
+        <td class="c"><span class="pill ${pcCls}">${esc(o.physicalCondition)}</span></td>
+        <td class="c"><span class="pill ${mrpCls}">${esc(o.mrpLabel)}</span></td>
+        <td class="c"><span class="pill ${pidCls}">${esc(o.pidMatch)}</span></td>
+        <td>${esc(o.packer)}</td>
+        <td>
+          <div class="acts">
+            <button class="mini-btn" data-oact="edit" data-oid="${esc(o.id)}">Edit</button>
+            <button class="mini-btn del" data-oact="del" data-oid="${esc(o.id)}">Remove</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  const totalQty = orders.reduce((a, o) => a + num(o.qty), 0);
+  $('orderCount').textContent = orders.length + ' order' + (orders.length !== 1 ? 's' : '');
+  $('ordersTotalCount').textContent = orders.length;
+  $('ordersTotalQty').textContent = totalQty;
+}
+
+/* --------------------------- ORDER FORM I/O -------------------------------- */
+function readOrderForm(){
+  const consignee = val('oConsignee').trim();
+  const orderNo   = val('oOrderNo').trim();
+  const description = val('oDescription').trim();
+  const qtyRaw    = val('oQty');
+  const qty       = Number(qtyRaw);
+  const physicalCondition = radioVal('physicalCondition');
+  const mrpLabel  = radioVal('mrpLabel');
+  const pidMatch  = radioVal('pidMatch');
+  const packer    = val('oPacker').trim();
+  const shift     = val('oShift').trim();
+  const remarks   = val('oRemarks').trim();
+
+  const missing = [];
+  if (!consignee) missing.push('oConsignee');
+  if (!orderNo)   missing.push('oOrderNo');
+  if (!qtyRaw || isNaN(qty) || qty <= 0) missing.push('oQty');
+
+  if (missing.length) {
+    missing.forEach(id => $(id).classList.add('invalid'));
+    throw new Error('Please fill all required fields marked with *');
+  }
+  if (!physicalCondition) throw new Error('Please select Physical Condition (OK / Not OK).');
+  if (!mrpLabel)  throw new Error('Please select MRP Label status (YES / NO).');
+  if (!pidMatch)  throw new Error('Please select PID & MRP Match status (YES / NO).');
+  if (!packer) { $('oPacker').classList.add('invalid'); throw new Error('Packer Name is required.'); }
+
+  const dup = (editing.orders || []).some(o =>
+    o.id !== editingOrderId && String(o.orderNo).toLowerCase() === orderNo.toLowerCase()
+  );
+  if (dup) throw new Error(`Order number "${orderNo}" already exists in this checklist.`);
+
+  document.querySelectorAll('#view-editor .invalid').forEach(e => e.classList.remove('invalid'));
+
+  return { consignee, orderNo, description, qty, physicalCondition, mrpLabel, pidMatch, packer, shift, remarks };
+}
+
+function addOrUpdateOrder(){
+  try {
+    const data = readOrderForm();
+    if (editingOrderId) {
+      const idx = editing.orders.findIndex(o => o.id === editingOrderId);
+      if (idx === -1) throw new Error('Order not found.');
+      editing.orders[idx] = Object.assign({}, editing.orders[idx], data);
+      toast('Order updated', 'success');
+    } else {
+      editing.orders.push(Object.assign({ id: uid(), slNo: editing.orders.length + 1 }, data));
+      toast('Order added to checklist', 'success');
+    }
+    dirty = true;
+
+    const keepPacker = val('oPacker');
+    const keepShift  = val('oShift');
+    resetOrderForm();
+    $('oPacker').value = keepPacker;
+    $('oShift').value = keepShift;
+
+    renderOrdersTable();
+    updateOrderFormMode();
+    $('oConsignee').focus();
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+function editOrder(oid){
+  const o = (editing.orders || []).find(x => x.id === oid);
+  if (!o) return;
+  editingOrderId = oid;
+  $('oConsignee').value = o.consignee || '';
+  $('oOrderNo').value = o.orderNo || '';
+  $('oDescription').value = o.description || '';
+  $('oQty').value = o.qty || '';
+  $('oPacker').value = o.packer || '';
+  $('oShift').value = o.shift || '';
+  $('oRemarks').value = o.remarks || '';
+  setRadio('physicalCondition', o.physicalCondition);
+  setRadio('mrpLabel', o.mrpLabel);
+  setRadio('pidMatch', o.pidMatch);
+  updateOrderFormMode();
+  document.getElementById('view-editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setTimeout(() => $('oConsignee').focus(), 300);
+}
+
+function removeOrder(oid){
+  editing.orders = editing.orders.filter(o => o.id !== oid);
+  if (editingOrderId === oid) { editingOrderId = null; resetOrderForm(); }
+  dirty = true;
+  renderOrdersTable();
+  updateOrderFormMode();
+  toast('Order removed', 'info');
+}
+
+/* --------------------------- SAVE CHECKLIST -------------------------------- */
+async function saveChecklist(){
+  if (!editing) return;
+  if (!editing.date) { toast('Checklist date is required.', 'error'); return; }
+  if (!editing.orders || !editing.orders.length) {
+    toast('Add at least one order before saving the checklist.', 'error');
+    return;
+  }
+
+  const now = Date.now();
+  let saved;
+
+  if (editing.id) {
+    const idx = checklists.findIndex(c => c.id === editing.id);
+    if (idx === -1) { toast('Checklist not found.', 'error'); return; }
+    saved = Object.assign({}, checklists[idx], {
+      date: editing.date,
+      note: editing.note || '',
+      orders: editing.orders,
+      updatedAt: now
+    });
+    checklists[idx] = saved;
+  } else {
+    saved = {
+      id: uid(),
+      serial: editing.serial || genSerial(editing.date),
+      date: editing.date,
+      note: editing.note || '',
+      orders: editing.orders,
+      createdAt: now,
+      updatedAt: now
+    };
+    checklists.unshift(saved);
+  }
+
+  await Store.saveChecklist(saved);
+
+  editing.id = saved.id;
+  editing.serial = saved.serial;
+  dirty = false;
+
+  toast('Checklist saved successfully', 'success');
+  renderDashboard();
+  renderHistory();
+
+  currentPreview = saved;
+  renderPreview();
+  go('preview');
+}
+
+/* ============================================================================
+   PREVIEW (Matching Paper Form Exactly)
+   ========================================================================== */
+function renderPreview(){
+  const cl = currentPreview;
+  if (!cl) { go('dashboard'); return; }
+
+  const orders = cl.orders || [];
+
+  // Pad to 11 rows only (single page)
+  const displayOrders = [...orders];
+  while (displayOrders.length < 11) {
+    displayOrders.push(null);
+  }
+  if (displayOrders.length > 11) displayOrders.length = 11;
+
+  let rowsHtml = '';
+  displayOrders.forEach((o, i) => {
+    let descHtml = `
+      <td class="desc-cell">
+        <div class="desc-line">
+          <span class="desc-label">Consignee Name</span>
+          <span class="desc-val handwriting">${o ? esc(o.consignee) : ''}</span>
+        </div>
+        <div class="desc-line">
+          <span class="desc-label">Order No.</span>
+          <span class="desc-val handwriting">${o ? esc(o.orderNo) : ''}</span>
+        </div>
+      </td>
+    `;
+
+    let qty = o ? `<span class="handwriting">${esc(o.qty)}</span>` : '';
+    let pcOk = o && o.physicalCondition === 'OK' ? '<span class="handwriting">OK</span>' : '';
+    let pcNotOk = o && o.physicalCondition === 'Not OK' ? '<span class="handwriting">Not OK</span>' : '';
+    let mrpYes = o && o.mrpLabel === 'YES' ? '<span class="handwriting">YES</span>' : '';
+    let mrpNo = o && o.mrpLabel === 'NO' ? '<span class="handwriting">NO</span>' : '';
+    let pidYes = o && o.pidMatch === 'YES' ? '<span class="handwriting">YES</span>' : '';
+    let pidNo = o && o.pidMatch === 'NO' ? '<span class="handwriting">NO</span>' : '';
+    
+    // Showing ALL text in handwriting font now
+    let packer = o ? `<span class="handwriting">${esc(o.packer)}</span>` : '';
+    let shift = o ? `<span class="handwriting">${esc(o.shift)}</span>` : '';
+    let remarks = o ? `<span class="handwriting" style="font-size:14px">${esc(o.remarks)}</span>` : '';
+
+    rowsHtml += `
+      <tr>
+        <td class="c">${i + 1}</td>
+        ${descHtml}
+        <td class="c">${qty}</td>
+        <td class="c text-cell">${pcOk}</td>
+        <td class="c text-cell">${pcNotOk}</td>
+        <td class="c text-cell">${mrpYes}</td>
+        <td class="c text-cell">${mrpNo}</td>
+        <td class="c text-cell">${pidYes}</td>
+        <td class="c text-cell">${pidNo}</td>
+        <td>${packer}</td>
+        <td>${shift}</td>
+        <td>${remarks}</td>
+      </tr>
+    `;
+  });
+
+  $('previewSheet').innerHTML = `
+    <div class="doc-head">
+      <div class="doc-title">Checklist( To be verified at the time of physical order Packing )</div>
+      <div class="doc-date-header">Date: ${fmtDate(cl.date)}</div>
+      <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgNjAiPjxyZWN0IHdpZHRoPSIyMDAiIGhlaWdodD0iNjAiIGZpbGw9IiNmZmYiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZG9taW5hbnQtYmFzZWxpbmU9Im1pZGRsZSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXdlaWdodD0iYm9sZCIgZm9udC1zaXplPSIxOCIgZmlsbD0iIzBmMjU0NCI+Q09NUEFOWSBMT0dPPC90ZXh0Pjwvc3ZnPg==" class="doc-logo" alt="Logo">
+    </div>
+    <table class="doc-table">
+      <colgroup>
+        <col style="width:5%">
+        <col style="width:32%">
+        <col style="width:6%">
+        <col style="width:6%">
+        <col style="width:6%">
+        <col style="width:6%">
+        <col style="width:6%">
+        <col style="width:6%">
+        <col style="width:6%">
+        <col style="width:10%">
+        <col style="width:9%">
+        <col style="width:12%">
+      </colgroup>
+      <thead>
+        <tr>
+          <th rowspan="2">Sl No</th>
+          <th rowspan="2">Descriptions</th>
+          <th rowspan="2">Total<br>Quantity</th>
+          <th colspan="2">Checked<br>Physical<br>Conditions of<br>Products</th>
+          <th colspan="2">Check MRP<br>Label Pasting<br>in Correct<br>Space of Box</th>
+          <th colspan="2">Checked PID<br>Sticker and<br>MRP Label<br>are Same or</th>
+          <th rowspan="2">Packer Name</th>
+          <th rowspan="2">Shift Incharge<br>Signature</th>
+          <th rowspan="2">Remarks</th>
+        </tr>
+        <tr>
+          <th>OK</th>
+          <th>Not OK</th>
+          <th>YES</th>
+          <th>NO</th>
+          <th>YES</th>
+          <th>NO</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+  `;
+}
+
+/* ============================================================================
+   PDF GENERATION (A4 LANDSCAPE) - Single Page, 11 Slots
+   ========================================================================== */
+async function downloadPDF(cl){
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    toast('PDF library not loaded. Please check your internet connection.', 'error');
+    return;
+  }
+  if (!cl || !(cl.orders || []).length) {
+    toast('No orders to export.', 'error');
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const M = 10;
+
+  const orders = cl.orders || [];
+
+  const displayOrders = [...orders];
+  while (displayOrders.length < 11) displayOrders.push(null);
+  if (displayOrders.length > 11) displayOrders.length = 11;
+
+  // Load Handwriting Font
+  try {
+    const fontUrl = 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/caveat/Caveat%5Bwght%5D.ttf';
+    const response = await fetch(fontUrl);
+    const buffer = await response.arrayBuffer();
+    let binary = '';
+    const bytes = new Uint8Array(buffer);
+    for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+    const base64 = window.btoa(binary);
+    doc.addFileToVFS("Caveat.ttf", base64);
+    doc.addFont("Caveat.ttf", "Caveat", "normal");
+  } catch (e) {
+    console.warn("Could not load handwriting font, using standard font.", e);
+  }
+
+  // Header
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(0, 0, 0);
+  doc.text('Checklist( To be verified at the time of physical order Packing )', pageW / 2, M + 4, { align: 'center' });
+
+  doc.setFontSize(10);
+  doc.text('Date: ' + fmtDate(cl.date), M, M + 12);
+
+  const logoSvg = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgNjAiPjxyZWN0IHdpZHRoPSIyMDAiIGhlaWdodD0iNjAiIGZpbGw9IiNmZmYiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZG9taW5hbnQtYmFzZWxpbmU9Im1pZGRsZSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXdlaWdodD0iYm9sZCIgZm9udC1zaXplPSIxOCIgZmlsbD0iIzBmMjU0NCI+Q09NUEFOWSBMT0dPPC90ZXh0Pjwvc3ZnPg==";
+  try {
+    doc.addImage(logoSvg, 'SVG', pageW - M - 40, M - 2, 40, 12);
+  } catch(e) {}
+
+  const body = displayOrders.map((o, i) => {
+    let row = [];
+    row.push(String(i + 1));
+    row.push('');
+
+    // Handwriting style for ALL text fields now
+    const handStyle = { font: 'Caveat', fontSize: 14, textColor: [0, 0, 128] };
+
+    row.push(o ? { content: String(o.qty), styles: handStyle } : ''); 
+    row.push({ content: o && o.physicalCondition === 'OK' ? 'OK' : '', styles: handStyle });
+    row.push({ content: o && o.physicalCondition === 'Not OK' ? 'Not OK' : '', styles: handStyle });
+    row.push({ content: o && o.mrpLabel === 'YES' ? 'YES' : '', styles: handStyle });
+    row.push({ content: o && o.mrpLabel === 'NO' ? 'NO' : '', styles: handStyle });
+    row.push({ content: o && o.pidMatch === 'YES' ? 'YES' : '', styles: handStyle });
+    row.push({ content: o && o.pidMatch === 'NO' ? 'NO' : '', styles: handStyle });
+    
+    row.push({ content: o ? (o.packer || '') : '', styles: handStyle });
+    row.push({ content: o ? (o.shift || '') : '', styles: handStyle });
+    row.push({ content: o ? (o.remarks || '') : '', styles: { font: 'Caveat', fontSize: 11, textColor: [0, 0, 128] } });
+
+    return row;
+  });
+
+  doc.autoTable({
+    startY: M + 16,
+    margin: { top: M + 16, left: M, right: M, bottom: 15 },
+    tableWidth: pageW - 2 * M,
+    head: [
+      [
+        { content: 'Sl No', rowSpan: 2 },
+        { content: 'Descriptions', rowSpan: 2 },
+        { content: 'Total\nQuantity', rowSpan: 2 },
+        { content: 'Checked\nPhysical\nConditions of\nProducts', colSpan: 2 },
+        { content: 'Check MRP\nLabel Pasting\nin Correct\nSpace of Box', colSpan: 2 },
+        { content: 'Checked PID\nSticker and\nMRP Label\nare Same or', colSpan: 2 },
+        { content: 'Packer Name', rowSpan: 2 },
+        { content: 'Shift Incharge\nSignature', rowSpan: 2 },
+        { content: 'Remarks', rowSpan: 2 }
+      ],
+      [
+        { content: 'OK' }, { content: 'Not OK' },
+        { content: 'YES' }, { content: 'NO' },
+        { content: 'YES' }, { content: 'NO' }
+      ]
+    ],
+    body: body,
+    styles: {
+      font: 'helvetica',
+      fontSize: 8,
+      cellPadding: 1,
+      lineColor: [0, 0, 0],
+      lineWidth: 0.15,
+      textColor: [0, 0, 0],
+      valign: 'middle',
+      overflow: 'linebreak',
+      minCellHeight: 14.5
+    },
+    headStyles: {
+      fillColor: [255, 255, 255],
+      textColor: [0, 0, 0],
+      fontSize: 7.5,
+      fontStyle: 'bold',
+      halign: 'center',
+      valign: 'middle',
+      lineColor: [0, 0, 0],
+      lineWidth: 0.15,
+      cellPadding: 1.5
+    },
+    columnStyles: {
+      0:  { cellWidth: 12, halign: 'center' },
+      1:  { cellWidth: 78 },
+      2:  { cellWidth: 18, halign: 'center' },
+      3:  { cellWidth: 13, halign: 'center' },
+      4:  { cellWidth: 13, halign: 'center' },
+      5:  { cellWidth: 13, halign: 'center' },
+      6:  { cellWidth: 13, halign: 'center' },
+      7:  { cellWidth: 13, halign: 'center' },
+      8:  { cellWidth: 13, halign: 'center' },
+      9:  { cellWidth: 28 },
+      10: { cellWidth: 28 },
+      11: { cellWidth: 45 }
+    },
+    didDrawCell: function (data) {
+      if (data.column.index === 1 && data.row.section === 'body') {
+        let order = displayOrders[data.row.index];
+        let cell = data.cell;
+        let halfHeight = cell.height / 2;
+
+        doc.setDrawColor(0, 0, 0);
+        doc.setLineWidth(0.15);
+        doc.line(cell.x, cell.y + halfHeight, cell.x + cell.width, cell.y + halfHeight);
+
+        let topMidY = cell.y + (halfHeight / 2);
+        let botMidY = cell.y + halfHeight + (halfHeight / 2);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7);
+        doc.text('Consignee Name', cell.x + 2, topMidY + 2);
+        doc.text('Order No.', cell.x + 2, botMidY + 2);
+
+        if (order) {
+          doc.setFont('Caveat', 'normal');
+          doc.setFontSize(13);
+          doc.setTextColor(0, 0, 128);
+          doc.text(String(order.consignee || ''), cell.x + (cell.width * 0.75), topMidY + 2, { align: 'center' });
+          doc.text(String(order.orderNo || ''), cell.x + (cell.width * 0.75), botMidY + 2, { align: 'center' });
+        }
+      }
+    },
+    didDrawPage: function (data) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(120, 135, 155);
+      doc.text(`Page ${doc.internal.getNumberOfPages()}`, pageW - M, pageH - 5, { align: 'right' });
+    }
+  });
+
+  const safeSerial = String(cl.serial || cl.date || 'checklist').replace(/[^A-Za-z0-9_\-]/g, '_');
+  doc.save(`Checklist_${safeSerial}.pdf`);
+  toast('PDF downloaded', 'success');
+}
+
+/* ============================================================================
+   PRINT (HTML fallback)
+   ========================================================================== */
+function printChecklist(cl){
+  if (!cl || !(cl.orders || []).length) { toast('No orders to print.', 'error'); return; }
+
+  const orders = cl.orders || [];
+
+  const displayOrders = [...orders];
+  while (displayOrders.length < 11) displayOrders.push(null);
+  if (displayOrders.length > 11) displayOrders.length = 11;
+
+  let rowsHTML = '';
+  displayOrders.forEach((o, i) => {
+    let descHtml = `
+      <td class="desc-cell">
+        <div class="desc-line">
+          <span class="desc-label">Consignee Name</span>
+          <span class="desc-val handwriting">${o ? esc(o.consignee) : ''}</span>
+        </div>
+        <div class="desc-line">
+          <span class="desc-label">Order No.</span>
+          <span class="desc-val handwriting">${o ? esc(o.orderNo) : ''}</span>
+        </div>
+      </td>
+    `;
+
+    let qty = o ? `<span class="handwriting">${esc(o.qty)}</span>` : '';
+    let pcOk = o && o.physicalCondition === 'OK' ? '<span class="handwriting">OK</span>' : '';
+    let pcNotOk = o && o.physicalCondition === 'Not OK' ? '<span class="handwriting">Not OK</span>' : '';
+    let mrpYes = o && o.mrpLabel === 'YES' ? '<span class="handwriting">YES</span>' : '';
+    let mrpNo = o && o.mrpLabel === 'NO' ? '<span class="handwriting">NO</span>' : '';
+    let pidYes = o && o.pidMatch === 'YES' ? '<span class="handwriting">YES</span>' : '';
+    let pidNo = o && o.pidMatch === 'NO' ? '<span class="handwriting">NO</span>' : '';
+    
+    let packer = o ? `<span class="handwriting">${esc(o.packer)}</span>` : '';
+    let shift = o ? `<span class="handwriting">${esc(o.shift)}</span>` : '';
+    let remarks = o ? `<span class="handwriting" style="font-size:14px">${esc(o.remarks)}</span>` : '';
+
+    rowsHTML += `
+      <tr>
+        <td class="c">${i + 1}</td>
+        ${descHtml}
+        <td class="c">${qty}</td>
+        <td class="c text-cell">${pcOk}</td>
+        <td class="c text-cell">${pcNotOk}</td>
+        <td class="c text-cell">${mrpYes}</td>
+        <td class="c text-cell">${mrpNo}</td>
+        <td class="c text-cell">${pidYes}</td>
+        <td class="c text-cell">${pidNo}</td>
+        <td>${packer}</td>
+        <td>${shift}</td>
+        <td>${remarks}</td>
+      </tr>
+    `;
+  });
+
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
+  <title>Checklist - ${esc(cl.serial || '')}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    @page { size: A4 landscape; margin: 10mm; }
+    *{box-sizing:border-box}
+    body{font-family:Arial,Helvetica,sans-serif;color:#000;margin:0;font-size:10px}
+    .head{position:relative;text-align:center;margin-bottom:10px;}
+    .head h1{font-size:14px;margin:0;}
+    .head .date{text-align:left;font-size:12px;font-weight:bold;margin-top:5px;}
+    .head img{position:absolute;top:0;right:0;width:100px;height:40px;}
+    table{width:100%;border-collapse:collapse;table-layout:fixed}
+    th,td{border:1px solid #000;padding:2px 3px;font-size:8.5px;vertical-align:middle;word-wrap:break-word;line-height:1.2; height: 14mm;}
+    th{background:#fff;color:#000;font-size:8px;text-align:center;font-weight:bold; height: auto;}
+    td.c{text-align:center}
+    
+    .handwriting { font-family: 'Caveat', cursive; font-size: 18px; font-weight: 700; color: #000080; }
+    .desc-cell { padding: 0 !important; text-align: left !important; }
+    .desc-line { display: flex; border-bottom: 1px solid #000; padding: 0 4px; align-items: center; height: 50%; }
+    .desc-line:last-child { border-bottom: none; }
+    .desc-label { font-size: 8px; font-weight: 700; width: 45%; }
+    .desc-val { flex: 1; padding-left: 5px; text-align: center; }
+    .text-cell { font-family: 'Caveat', cursive; font-size: 16px; font-weight: 700; color: #000080; }
+  </style></head><body>
+    <div class="head">
+      <h1>Checklist( To be verified at the time of physical order Packing )</h1>
+      <div class="date">Date: ${fmtDate(cl.date)}</div>
+      <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgNjAiPjxyZWN0IHdpZHRoPSIyMDAiIGhlaWdodD0iNjAiIGZpbGw9IiNmZmYiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZG9taW5hbnQtYmFzZWxpbmU9Im1pZGRsZSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXdlaWdodD0iYm9sZCIgZm9udC1zaXplPSIxOCIgZmlsbD0iIzBmMjU0NCI+Q09NUEFOWSBMT0dPPC90ZXh0Pjwvc3ZnPg==" alt="Logo">
+    </div>
+    <table>
+      <colgroup>
+        <col style="width:5%"><col style="width:32%"><col style="width:6%">
+        <col style="width:6%"><col style="width:6%"><col style="width:6%"><col style="width:6%">
+        <col style="width:6%"><col style="width:6%"><col style="width:10%"><col style="width:9%"><col style="width:12%">
+      </colgroup>
+      <thead>
+        <tr>
+          <th rowspan="2">Sl No</th>
+          <th rowspan="2">Descriptions</th>
+          <th rowspan="2">Total<br>Quantity</th>
+          <th colspan="2">Checked<br>Physical<br>Conditions of<br>Products</th>
+          <th colspan="2">Check MRP<br>Label Pasting<br>in Correct<br>Space of Box</th>
+          <th colspan="2">Checked PID<br>Sticker and<br>MRP Label<br>are Same or</th>
+          <th rowspan="2">Packer Name</th>
+          <th rowspan="2">Shift Incharge<br>Signature</th>
+          <th rowspan="2">Remarks</th>
+        </tr>
+        <tr>
+          <th>OK</th><th>Not OK</th><th>YES</th><th>NO</th><th>YES</th><th>NO</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHTML}</tbody>
+    </table>
+  </body></html>`;
+
+  const w = window.open('', '_blank');
+  if (!w) { toast('Please allow pop-ups to print the checklist.', 'error'); return; }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  w.focus();
+  setTimeout(() => { w.print(); }, 500);
+}
+
+/* ============================================================================
+   HISTORY
+   ========================================================================== */
+function getFilteredChecklists(){
+  const fDate = val('hDate');
+  const fOrder = val('hOrder').trim().toLowerCase();
+  const fConsignee = val('hConsignee').trim().toLowerCase();
+
+  return checklists.filter(cl => {
+    if (fDate && cl.date !== fDate) return false;
+    const orders = cl.orders || [];
+    if (fOrder && !orders.some(o => String(o.orderNo || '').toLowerCase().includes(fOrder))) return false;
+    if (fConsignee && !orders.some(o => String(o.consignee || '').toLowerCase().includes(fConsignee))) return false;
+    return true;
+  }).sort((a, b) => {
+    if (a.date !== b.date) return (b.date || '').localeCompare(a.date || '');
+    return (b.createdAt || 0) - (a.createdAt || 0);
+  });
+}
+
+function renderHistory(){
+  const list = getFilteredChecklists();
+  $('histCount').textContent = list.length + ' record' + (list.length !== 1 ? 's' : '');
+
+  const container = $('historyList');
+  if (!list.length) {
+    container.innerHTML = `<div class="card"><div class="empty">
+      <span class="big">🗂</span>No checklists found. Create one from the <b>New Checklist</b> tab.
+    </div></div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(cl => {
+    const orders = cl.orders || [];
+    const qty = orders.reduce((a, o) => a + num(o.qty), 0);
+    const notOkCount = orders.filter(o =>
+      o.physicalCondition === 'Not OK' || o.mrpLabel === 'NO' || o.pidMatch === 'NO'
+    ).length;
+    const consignees = [...new Set(orders.map(o => o.consignee).filter(Boolean))].join(', ');
+
+    return `<div class="hist-item">
+      <div class="hist-main">
+        <div class="hist-date">${fmtDate(cl.date)}</div>
+        <div class="hist-meta">
+          <span class="pill">${esc(cl.serial || '—')}</span>
+          <span>${orders.length} order${orders.length !== 1 ? 's' : ''}</span>
+          <span>·</span>
+          <span>${qty} qty</span>
+          ${notOkCount ? `<span class="pill red">${notOkCount} not OK</span>` : `<span class="pill green">All OK</span>`}
+        </div>
+        <div class="hist-consignees">Consignees: ${esc(consignees || '—')}</div>
+      </div>
+      <div class="hist-actions">
+        <button class="mini-btn" data-hact="open"   data-id="${esc(cl.id)}">Open</button>
+        <button class="mini-btn" data-hact="edit"   data-id="${esc(cl.id)}">Edit</button>
+        <button class="mini-btn" data-hact="pdf"    data-id="${esc(cl.id)}">PDF</button>
+        <button class="mini-btn del" data-hact="delete" data-id="${esc(cl.id)}">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ============================================================================
+   SETTINGS
+   ========================================================================== */
+function renderSettings(){
+  $('setWarehouse').value = settings.warehouseName || '';
+  $('setDefaultDate').value = settings.defaultDate || '';
+  renderChips();
+}
+
+function renderChips(){
+  const p = settings.packers || [];
+  $('packerChips').innerHTML = p.length
+    ? p.map((name, i) => `<span class="chip">${esc(name)}<button data-chip="packer" data-i="${i}" title="Remove">×</button></span>`).join('')
+    : '<span class="muted" style="font-size:13px">No packers added yet.</span>';
+
+  const e = settings.employees || [];
+  $('employeeChips').innerHTML = e.length
+    ? e.map((name, i) => `<span class="chip">${esc(name)}<button data-chip="employee" data-i="${i}" title="Remove">×</button></span>`).join('')
+    : '<span class="muted" style="font-size:13px">No employees added yet.</span>';
+}
+
+async function saveSettings(){
+  settings.warehouseName = val('setWarehouse').trim();
+  settings.defaultDate = val('setDefaultDate') || '';
+  
+  await Store.saveSettings(settings);
+  
+  $('brandWarehouse').textContent = settings.warehouseName || 'Warehouse';
+  renderDashboard();
+  fillDatalists();
+  toast('Settings saved to database', 'success');
+}
+
+/* ============================================================================
+   EXCEL EXPORT
+   ========================================================================== */
+function exportExcel(){
+  if (!window.XLSX) { toast('Excel library not loaded. Check your internet connection.', 'error'); return; }
+  if (!checklists.length) { toast('No saved checklists to export.', 'error'); return; }
+
+  const header = [
+    'Checklist No', 'Checklist Date', 'Sl No', 'Consignee Name', 'Order No',
+    'Description', 'Total Quantity', 'Physical Condition', 'MRP Label',
+    'PID & MRP Match', 'Packer Name', 'Shift Incharge', 'Remarks'
+  ];
+
+  const rows = [header];
+  const sorted = [...checklists].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  sorted.forEach(cl => {
+    (cl.orders || []).forEach((o, i) => {
+      rows.push([
+        cl.serial || '', fmtDate(cl.date), i + 1,
+        o.consignee || '', o.orderNo || '', o.description || '',
+        num(o.qty), o.physicalCondition || '', o.mrpLabel || '',
+        o.pidMatch || '', o.packer || '', o.shift || '', o.remarks || ''
+      ]);
+    });
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [
+    { wch: 20 }, { wch: 14 }, { wch: 7 }, { wch: 24 }, { wch: 16 },
+    { wch: 38 }, { wch: 14 }, { wch: 16 }, { wch: 12 },
+    { wch: 16 }, { wch: 18 }, { wch: 20 }, { wch: 26 }
+  ];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Packing Checklists');
+  XLSX.writeFile(wb, `Packing_Checklists_${todayISO()}.xlsx`);
+  toast('Excel report downloaded', 'success');
+}
+
+/* ============================================================================
+   EVENT BINDING
+   ========================================================================== */
+function bindEvents(){
+
+  document.addEventListener('click', (e) => {
+    const navBtn = e.target.closest('[data-nav]');
+    if (navBtn) { go(navBtn.dataset.nav); return; }
+
+    const actBtn = e.target.closest('[data-action]');
+    if (actBtn) { handleAction(actBtn.dataset.action, actBtn.dataset.id); return; }
+  });
+
+  $('btnAddOrder').addEventListener('click', addOrUpdateOrder);
+  $('btnCancelEditOrder').addEventListener('click', () => { resetOrderForm(); });
+
+  $('ordersBody').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-oact]');
+    if (!btn) return;
+    const oid = btn.dataset.oid;
+    if (btn.dataset.oact === 'edit') editOrder(oid);
+    if (btn.dataset.oact === 'del')  removeOrder(oid);
+  });
+
+  $('clDate').addEventListener('change', () => {
+    editing.date = val('clDate');
+    if (!editing.id) {
+      editing.serial = genSerial(editing.date);
+      $('clSerial').value = editing.serial;
+    }
+  });
+  $('clNote').addEventListener('input', () => { editing.note = val('clNote'); dirty = true; });
+
+  ['oConsignee', 'oOrderNo', 'oQty', 'oPacker'].forEach(id => {
+    $(id).addEventListener('input', () => $(id).classList.remove('invalid'));
+  });
+
+  $('btnSaveChecklist').addEventListener('click', saveChecklist);
+  $('btnPreviewChecklist').addEventListener('click', () => {
+    if (!editing || !editing.orders.length) {
+      toast('Add at least one order to preview.', 'error'); return;
+    }
+    currentPreview = {
+      id: editing.id, serial: editing.serial, date: editing.date,
+      note: editing.note, orders: editing.orders
+    };
+    renderPreview();
+    go('preview');
+  });
+  $('btnNewBlank').addEventListener('click', async () => {
+    if (editing && editing.orders.length) {
+      const ok = await askConfirm(
+        'Start a new blank checklist? Unsaved orders in the current checklist will be lost.',
+        'Start New Checklist'
+      );
+      if (!ok) return;
+    }
+    editing = null;
+    dirty = false;
+    ensureEditing();
+    renderEditor();
+    toast('New blank checklist started', 'info');
+  });
+
+  $('btnPdfPreview').addEventListener('click', () => {
+    if (!currentPreview) { toast('Nothing to export.', 'error'); return; }
+    downloadPDF(currentPreview);
+  });
+  $('btnPrintPreview').addEventListener('click', () => {
+    if (!currentPreview) { toast('Nothing to print.', 'error'); return; }
+    printChecklist(currentPreview);
+  });
+
+  ['hDate', 'hOrder', 'hConsignee'].forEach(id => {
+    $(id).addEventListener('input', renderHistory);
+    $(id).addEventListener('change', renderHistory);
+  });
+  $('btnClearFilters').addEventListener('click', () => {
+    $('hDate').value = ''; $('hOrder').value = ''; $('hConsignee').value = '';
+    renderHistory();
+  });
+  $('btnExportExcelHist').addEventListener('click', exportExcel);
+
+  $('historyList').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-hact]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const act = btn.dataset.hact;
+    const cl = checklists.find(c => c.id === id);
+    if (!cl) { toast('Checklist not found.', 'error'); return; }
+
+    if (act === 'open') {
+      currentPreview = cl;
+      renderPreview();
+      go('preview');
+    }
+    if (act === 'edit') {
+      editing = JSON.parse(JSON.stringify(cl));
+      editing.orders = editing.orders || [];
+      editingOrderId = null;
+      dirty = false;
+      resetOrderForm();
+      renderEditor();
+      go('editor');
+    }
+    if (act === 'pdf') {
+      downloadPDF(cl);
+    }
+    if (act === 'delete') {
+      const ok = await askConfirm(
+        `Delete checklist ${cl.serial || ''} (${fmtDate(cl.date)}) with ${(cl.orders || []).length} order(s)? This cannot be undone.`,
+        'Delete Checklist'
+      );
+      if (!ok) return;
+      
+      await Store.deleteChecklist(id);
+      checklists = checklists.filter(c => c.id !== id);
+      if (editing && editing.id === id) { editing = null; dirty = false; }
+      renderHistory();
+      renderDashboard();
+      toast('Checklist deleted', 'success');
+    }
+  });
+
+  $('btnSaveSettings').addEventListener('click', saveSettings);
+
+  $('btnAddPacker').addEventListener('click', addPacker);
+  $('newPacker').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addPacker(); } });
+  $('btnAddEmployee').addEventListener('click', addEmployee);
+  $('newEmployee').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addEmployee(); } });
+
+  $('packerChips').addEventListener('click', e => {
+    const b = e.target.closest('[data-chip]');
+    if (!b || b.dataset.chip !== 'packer') return;
+    settings.packers.splice(Number(b.dataset.i), 1);
+    Store.saveSettings(settings);
+    renderChips(); fillDatalists();
+    toast('Packer removed', 'info');
+  });
+  $('employeeChips').addEventListener('click', e => {
+    const b = e.target.closest('[data-chip]');
+    if (!b || b.dataset.chip !== 'employee') return;
+    settings.employees.splice(Number(b.dataset.i), 1);
+    Store.saveSettings(settings);
+    renderChips(); fillDatalists();
+    toast('Employee removed', 'info');
+  });
+
+  $('btnExportExcelSettings').addEventListener('click', exportExcel);
+
+  $('btnWipeAll').addEventListener('click', async () => {
+    if (!checklists.length) { toast('There are no checklists to delete.', 'info'); return; }
+    const ok = await askConfirm(
+      `Permanently delete ALL ${checklists.length} saved checklist(s)? This cannot be undone.`,
+      'Delete All Checklists'
+    );
+    if (!ok) return;
+    
+    for (const c of checklists) {
+      await Store.deleteChecklist(c.id);
+    }
+    
+    checklists = [];
+    editing = null; dirty = false;
+    renderAll();
+    go('dashboard');
+    toast('All checklists deleted', 'success');
+  });
+
+  window.addEventListener('beforeunload', (e) => {
+    if (dirty && editing && editing.orders && editing.orders.length) {
+      e.preventDefault();
+      e.returnValue = '';
+      return '';
+    }
+  });
+
+  $('oQty').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); addOrUpdateOrder(); }
+  });
+}
+
+function addPacker(){
+  const name = val('newPacker').trim();
+  if (!name) { toast('Enter a packer name.', 'error'); return; }
+  if (!settings.packers) settings.packers = [];
+  if (settings.packers.some(p => p.toLowerCase() === name.toLowerCase())) {
+    toast('This packer already exists.', 'error'); return;
+  }
+  settings.packers.push(name);
+  Store.saveSettings(settings);
+  $('newPacker').value = '';
+  renderChips(); fillDatalists();
+  toast('Packer added', 'success');
+}
+
+function addEmployee(){
+  const name = val('newEmployee').trim();
+  if (!name) { toast('Enter an employee name.', 'error'); return; }
+  if (!settings.employees) settings.employees = [];
+  if (settings.employees.some(p => p.toLowerCase() === name.toLowerCase())) {
+    toast('This employee already exists.', 'error'); return;
+  }
+  settings.employees.push(name);
+  Store.saveSettings(settings);
+  $('newEmployee').value = '';
+  renderChips(); fillDatalists();
+  toast('Employee added', 'success');
+}
+
+function handleAction(action, id){
+  switch (action) {
+    case 'new-checklist': {
+      if (dirty && editing && editing.orders && editing.orders.length) {
+        askConfirm('Start a new checklist? Unsaved orders will be lost.', 'New Checklist')
+          .then(ok => {
+            if (!ok) return;
+            editing = null; dirty = false;
+            ensureEditing(); go('editor');
+          });
+      } else {
+        editing = null; dirty = false;
+        ensureEditing(); go('editor');
+      }
+      break;
+    }
+    case 'open-checklist': {
+      const cl = checklists.find(c => c.id === id);
+      if (!cl) { toast('Checklist not found.', 'error'); return; }
+      currentPreview = cl;
+      renderPreview();
+      go('preview');
+      break;
+    }
+    case 'download-reports': {
+      exportExcel();
+      break;
+    }
+    case 'back-to-editor': {
+      go('editor');
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+/* ============================================================================
+   INITIALIZATION — LOGIN HANDLERS BOUND IMMEDIATELY
+   ========================================================================== */
+document.addEventListener('DOMContentLoaded', () => {
+  // Hide app until login
+  $('appBar').style.display = 'none';
+  $('mainApp').style.display = 'none';
+
+  // Bind login handlers
+  $('loginBtn').addEventListener('click', handleLogin);
+  $('loginUser').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); $('loginPass').focus(); }
+  });
+  $('loginPass').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); handleLogin(); }
+  });
+  $('logoutBtn').addEventListener('click', handleLogout);
+
+  $('loginUser').focus();
+});
+</script>
+</body>
+</html>
